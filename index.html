@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f7f6f2" />
+  <title>CueCard — Interview Tracker</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2318181b'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23f7f6f2' font-family='system-ui,sans-serif' font-size='52' font-weight='700'>Q</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ================= HOME / DASHBOARD VIEW ================= -->
+    <div id="view-home" class="view active">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">Q</span>
+            <div>
+              <h1 class="brand-title">CueCard</h1>
+              <p class="brand-subtitle">One question at a time</p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <button id="btn-theme" class="icon-btn" type="button" aria-label="Toggle theme" title="Toggle theme">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            </button>
+            <button id="btn-backup" class="icon-btn" type="button" aria-label="Backup and restore" title="Backup / Import">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="Primary">
+          <button class="tab active" data-tab="interviews" type="button">Interviews</button>
+          <button class="tab" data-tab="scripts" type="button">Scripts</button>
+        </nav>
+      </header>
+
+      <main class="container">
+        <!-- Interviews Tab -->
+        <section id="tab-interviews" class="tab-panel active">
+          <div class="section-header">
+            <div>
+              <h2>Your Interviews</h2>
+              <p class="muted">Run live one question at a time, then write your answers after.</p>
+            </div>
+            <button id="btn-new-interview" class="btn btn-primary" type="button">+ New Interview</button>
+          </div>
+
+          <div class="filter-row" id="interview-filters">
+            <button class="chip active" data-filter="all" type="button">All</button>
+            <button class="chip" data-filter="upcoming" type="button">Ready / Live</button>
+            <button class="chip" data-filter="needs-notes" type="button">Needs Answers</button>
+            <button class="chip" data-filter="completed" type="button">Completed</button>
+          </div>
+
+          <div id="interviews-list" class="card-list"></div>
+        </section>
+
+        <!-- Scripts Tab -->
+        <section id="tab-scripts" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h2>Interview Scripts</h2>
+              <p class="muted">Reusable question sets you can start any interview from.</p>
+            </div>
+            <button id="btn-new-script" class="btn btn-primary" type="button">+ New Script</button>
+          </div>
+
+          <div id="scripts-list" class="card-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ================= LIVE INTERVIEW VIEW (1 QUESTION AT A TIME) ================= -->
+    <div id="view-live" class="view view-fullscreen" aria-live="polite">
+      <header class="live-header">
+        <button id="btn-live-exit" class="ghost-btn" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Exit</span>
+        </button>
+        <div class="live-meta">
+          <span id="live-title" class="live-person">Interview</span>
+          <span id="live-counter" class="live-counter">1 / 1</span>
+        </div>
+        <button id="btn-live-jump" class="ghost-btn" type="button" aria-label="Jump to question" title="All questions">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </button>
+      </header>
+
+      <div class="live-progress-track" aria-hidden="true">
+        <div id="live-progress-bar" class="live-progress-bar"></div>
+      </div>
+
+      <main id="live-stage" class="live-stage">
+        <div class="live-question-wrap">
+          <div class="live-badge-row">
+            <span id="live-q-label" class="live-q-label">Question 1</span>
+            <span id="live-wake-pill" class="wake-pill hidden" title="Screen kept awake">Screen Awake</span>
+          </div>
+          <p id="live-question-text" class="live-question-text"></p>
+          <p id="live-question-hint" class="live-question-hint hidden"></p>
+        </div>
+      </main>
+
+      <footer class="live-footer">
+        <button id="btn-live-prev" class="nav-btn nav-prev" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Previous</span>
+        </button>
+        <button id="btn-live-next" class="nav-btn nav-next" type="button">
+          <span id="live-next-label">Next</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </footer>
+    </div>
+
+    <!-- ================= POST-INTERVIEW REVIEW / FILL ANSWERS VIEW ================= -->
+    <div id="view-review" class="view">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <button id="btn-review-back" class="ghost-btn" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Back</span>
+          </button>
+          <div class="review-actions">
+            <button id="btn-review-live" class="btn btn-secondary btn-sm" type="button">Run Live</button>
+            <button id="btn-review-copy" class="btn btn-secondary btn-sm" type="button">Copy Q&amp;A</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="container review-container">
+        <div class="review-hero card">
+          <div class="review-hero-top">
+            <div>
+              <span id="review-status-badge" class="status-badge">Needs Answers</span>
+              <h2 id="review-title" class="review-title"></h2>
+              <p id="review-meta" class="muted"></p>
+            </div>
+            <div class="review-progress-summary">
+              <strong id="review-answered-count">0/0</strong>
+              <span class="muted">answered</span>
+            </div>
+          </div>
+
+          <div class="review-toolbar">
+            <div class="field-inline">
+              <label for="review-general-notes" class="sr-only">Overall takeaway</label>
+              <textarea id="review-general-notes" class="textarea" rows="2" placeholder="Overall impression or summary (optional)..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div id="review-questions-list" class="review-questions-list"></div>
+
+        <div class="review-bottom-bar">
+          <span id="save-indicator" class="save-indicator">Saved</span>
+          <div class="review-bottom-btns">
+            <button id="btn-mark-complete" class="btn btn-primary" type="button">Mark Completed</button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+    <!-- New / Edit Interview Modal -->
+    <div id="modal-interview" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-interview-title">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="modal-interview-title">New Interview</h3>
+          <button class="icon-btn modal-close" data-close="modal-interview" type="button" aria-label="Close">&times;</button>
+        </div>
+        <form id="form-interview" class="modal-body">
+          <input type="hidden" id="interview-id" />
+          <label class="field">
+            <span>Interviewee / Person</span>
+            <input id="interview-person" type="text" required placeholder="e.g. Alex Rivera" />
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Role / Topic</span>
+              <input id="interview-role" type="text" placeholder="e.g. Product Designer" />
+            </label>
+            <label class="field">
+              <span>Date</span>
+              <input id="interview-date" type="date" />
+            </label>
+          </div>
+          <label class="field" id="interview-script-select-wrap">
+            <span>Question Script</span>
+            <select id="interview-script-select"></select>
+          </label>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary modal-close" data-close="modal-interview">Cancel</button>
+            <button type="submit" name="action" value="save" class="btn btn-secondary">Save</button>
+            <button type="submit" name="action" value="start" class="btn btn-primary">Save &amp; Start Live</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Script Editor Modal -->
+    <div id="modal-script" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-script-title">
+      <div class="modal modal-lg">
+        <div class="modal-header">
+          <h3 id="modal-script-title">New Script</h3>
+          <button class="icon-btn modal-close" data-close="modal-script" type="button" aria-label="Close">&times;</button>
+        </div>
+        <form id="form-script" class="modal-body">
+          <input type="hidden" id="script-id" />
+          <label class="field">
+            <span>Script Name</span>
+            <input id="script-name" type="text" required placeholder="e.g. User Research Discovery" />
+          </label>
+          <div class="field">
+            <div class="field-label-row">
+              <span>Questions</span>
+              <button id="btn-toggle-bulk" type="button" class="text-btn">Paste multiple lines</button>
+            </div>
+            <div id="bulk-paste-box" class="bulk-box hidden">
+              <textarea id="bulk-questions-text" class="textarea" rows="5" placeholder="Paste one question per line..."></textarea>
+              <div class="bulk-box-actions">
+                <button id="btn-apply-bulk" type="button" class="btn btn-secondary btn-sm">Add Lines as Questions</button>
+              </div>
+            </div>
+            <div id="script-questions-editor" class="questions-editor"></div>
+            <button id="btn-add-script-q" type="button" class="btn btn-secondary btn-sm" style="align-self: flex-start;">+ Add Question</button>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary modal-close" data-close="modal-script">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Script</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Quick Question Jump Sheet (during Live Interview) -->
+    <div id="modal-jump" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-jump-title">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="modal-jump-title">Jump to Question</h3>
+          <button class="icon-btn modal-close" data-close="modal-jump" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div id="jump-list" class="modal-body jump-list"></div>
+      </div>
+    </div>
+
+    <!-- Backup / Import Modal -->
+    <div id="modal-backup" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-backup-title">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 id="modal-backup-title">Backup &amp; Transfer</h3>
+          <button class="icon-btn modal-close" data-close="modal-backup" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="muted">Your scripts and interviews are stored locally in this browser. Export a file to back up or transfer between your iPhone and computer.</p>
+          <div class="backup-actions">
+            <button id="btn-export-json" type="button" class="btn btn-primary">Download Backup (.json)</button>
+            <label class="btn btn-secondary file-btn">
+              Import Backup (.json)
+              <input id="input-import-json" type="file" accept="application/json,.json" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
